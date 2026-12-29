@@ -180,6 +180,20 @@ const routes = {
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
+// Outro site não pode embutir esta tela, e a tela só roda os próprios arquivos (as capas vêm das lojas).
+const HEADERS = {
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' https: data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+};
+
+/** O pedido partiu desta página? Os navegadores informam a origem; sem ela, não é outro site. */
+function fromHere({ headers }) {
+  if (headers.origin && headers.origin !== `http://${headers.host}`) return false;
+  return ['same-origin', 'none', undefined].includes(headers['sec-fetch-site']);
+}
 
 async function readBody(req) {
   let raw = '';
@@ -187,12 +201,14 @@ async function readBody(req) {
     raw += chunk;
     if (raw.length > 500_000) fail('Texto grande demais.');
   }
-  try { return JSON.parse(raw || '{}'); } catch { return fail('Pedido inválido.'); }
+  let body;
+  try { body = JSON.parse(raw || '{}'); } catch { fail('Pedido inválido.'); }
+  return body && typeof body === 'object' ? body : fail('Pedido inválido.');
 }
 
 const server = http.createServer(async (req, res) => {
   const send = (status, body, type = 'application/json') => {
-    res.writeHead(status, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store' });
+    res.writeHead(status, { ...HEADERS, 'Content-Type': `${type}; charset=utf-8` });
     res.end(type === 'application/json' ? JSON.stringify(body) : body);
   };
   // Só aceita pedidos desta própria página: outros sites abertos no navegador ficam de fora.
@@ -200,7 +216,9 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && !req.headers['content-type']?.startsWith('application/json'))
     return send(415, { error: 'Pedido inválido.' });
 
-  const { pathname } = new URL(req.url, 'http://localhost');
+  // Sem new URL(): um endereço malformado, como "//", derrubaria o programa.
+  const pathname = req.url.split('?')[0];
+  if (pathname.startsWith('/api/') && !fromHere(req)) return send(403, { error: 'Pedido de outro site.' });
   const route = routes[`${req.method} ${pathname}`];
   try {
     if (route) return send(200, (await route(req.method === 'POST' ? await readBody(req) : {})) ?? { ok: true });

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bora jogar o quê?</title>
+<meta name="description" content="Marque quem vai jogar e veja os jogos que a turma tem em comum.">
+<meta name="theme-color" content="#0f1a3a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-32 -32 320 320'%3E%3Crect x='-32' y='-32' width='320' height='320' rx='40' fill='%230f1a3a'/%3E%3Cpath fill='%23ff7ac0' d='M176,112H152a8,8,0,0,1,0-16h24a8,8,0,0,1,0,16ZM104,96H96V88a8,8,0,0,0-16,0v8H72a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0v-8h8a8,8,0,0,0,0-16ZM241.48,200.65a36,36,0,0,1-54.94,4.81c-.12-.12-.24-.24-.35-.37L146.48,160h-37L69.81,205.09l-.35.37A36.08,36.08,0,0,1,44,216,36,36,0,0,1,8.56,173.75a.68.68,0,0,1,0-.14L24.93,89.52A59.88,59.88,0,0,1,83.89,40H172a60.08,60.08,0,0,1,59,49.25c0,.06,0,.12,0,.18l16.37,84.17a.68.68,0,0,1,0,.14A35.74,35.74,0,0,1,241.48,200.65ZM172,144a44,44,0,0,0,0-88H83.89A43.9,43.9,0,0,0,40.68,92.37l0,.13L24.3,176.59A20,20,0,0,0,58,194.3l41.92-47.59a8,8,0,0,1,6-2.71Zm59.7,32.59-8.74-45A60,60,0,0,1,172,160h-4.2L198,194.31a20.09,20.09,0,0,0,17.46,5.39,20,20,0,0,0,16.23-23.11Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Bora jogar o quê?</h1>
+  <div class="switch" role="group" aria-label="Onde vocês estão">
+    <button data-place="away" aria-pressed="true">Cada um na sua casa</button>
+    <button data-place="sofa" aria-pressed="false">Mesmo sofá</button>
+  </div>
+  <button id="key-open" aria-label="Chave da Steam" title="Chave da Steam"><span>Chave da Steam</span></button>
+</header>
+
+<main>
+  <section id="people" aria-label="Quem vai jogar"></section>
+
+  <section aria-label="Jogos">
+    <div class="bar">
+      <div id="tabs" role="group" aria-label="Tipo de jogo"></div>
+      <button id="pick" class="primary">Escolhe por nós</button>
+    </div>
+    <div class="filters">
+      <label class="search"><input id="search" type="search" placeholder="Buscar jogo" aria-label="Buscar jogo"></label>
+      <select id="sort" aria-label="Ordenar por" title="Ordenar por"></select>
+      <label><input id="coop" type="checkbox"> Cooperativo</label>
+      <label id="cross-filter"><input id="cross" type="checkbox"> Crossplay</label>
+      <label id="pad-filter"><input id="padonly" type="checkbox"> Aceita controle</label>
+    </div>
+    <div id="styles" role="group" aria-label="Estilo de jogo"></div>
+    <p id="pad-note" class="note" role="status"></p>
+    <p id="tab-note" class="note"></p>
+    <div id="wishers" hidden></div>
+    <button id="copy" class="primary" hidden>Copiar lista para o grupo</button>
+    <div id="epic"></div>
+    <div id="games" class="grid"></div>
+    <button id="more" hidden>Mostrar mais</button>
+  </section>
+</main>
+
+<dialog id="dialog"><div id="dialog-body"></div></dialog>
+<div id="owners" class="info" role="tooltip" popover="manual"></div>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

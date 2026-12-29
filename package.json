@@ -1,0 +1,13 @@
+{
+  "name": "bora-jogar-o-que",
+  "version": "1.0.0",
+  "description": "Mostra quais jogos a turma tem em comum na Steam, Epic e GOG.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  }
+}

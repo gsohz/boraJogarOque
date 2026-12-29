@@ -1,0 +1,9 @@
+# Sua chave da Steam e os dados da turma: nunca subir.
+.env
+.env.*
+!.env.example
+data/
+
+node_modules/
+*.log
+.claude/

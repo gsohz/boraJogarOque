@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import * as steam from './lib/steam.mjs';
 import * as stores from './lib/stores.mjs';
 import { load, save } from './lib/db.mjs';
+import { readLimits, writeLimit, MAX } from './lib/limits.mjs';
 import { pool } from './lib/net.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -77,7 +78,7 @@ async function addSteamPerson(steamId) {
 const routes = {
   'GET /api/state': async () => {
     const ids = new Set(people.flatMap((p) => Object.values(p.libs).flatMap((l) => l.ids)));
-    return { hasKey: !!config.steamKey, people, games: await steam.gameInfo([...ids]) };
+    return { hasKey: !!config.steamKey, people, games: await steam.gameInfo([...ids]), limits: await readLimits() };
   },
   'POST /api/key': async ({ key }) => {
     key = String(key ?? '').trim();
@@ -103,6 +104,14 @@ const routes = {
   'POST /api/controllers': async ({ id, controllers }) => {
     findPerson(id).controllers = Math.max(0, Math.min(8, Math.trunc(Number(controllers)) || 0));
     await savePeople();
+  },
+  'POST /api/limit': async ({ id, online, sofa }) => {
+    id = String(id ?? '');
+    if (!/^(\d{1,10}|x-[a-z]{1,20})$/.test(id)) fail('Jogo inválido.');
+    for (const n of [online, sofa]) if (n != null && !(Number.isInteger(n) && n >= 2 && n <= MAX)) fail(`Escreva um número de 2 a ${MAX}.`);
+    const game = (await steam.gameInfo([id]))[id];
+    if (!game?.name) fail('Não achei esse jogo.');
+    return { limits: await writeLimit(id, { nome: game.name, online, sofa }) };
   },
   'POST /api/remove': async ({ id }) => {
     people.splice(people.indexOf(findPerson(id)), 1);

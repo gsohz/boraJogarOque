@@ -32,6 +32,12 @@ A chave, as pessoas e os jogos ficam no seu computador, no `.env` e na pasta `da
 
 A aba **Desejados** junta a lista de desejos da Steam de quem estiver marcado, com o preço e o desconto do momento. A pessoa precisa deixar o perfil da Steam público. As listas da Epic e da GOG não entram.
 
+## Quantos cabem em cada jogo
+
+Nenhuma loja informa o limite de jogadores. No cartão, clique em **Quantos cabem?**, confira na página do jogo e escreva o número. Daí em diante o programa avisa quando a turma não cabe.
+
+Os números ficam em `limites.json`, uma linha por jogo e sem nada pessoal. Dá para mandar o arquivo para um amigo ou contribuir com ele aqui no projeto.
+
 ## Testes
 
 ```

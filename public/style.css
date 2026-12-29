@@ -80,11 +80,24 @@ input::placeholder, textarea::placeholder { color: var(--soft); opacity: 1; }
 .chips img { width: 20px; height: 20px; border-radius: 3px; }
 #copy { margin-bottom: 14px; }
 
-/* ---------- jogos: a capa é o objeto, sem caixa em volta ---------- */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 22px 16px; }
-.game { min-width: 0; }
+/* ---------- jogos ----------
+   As linhas de cada cartão são as da grade (subgrid): na mesma fileira, preço fica na altura de preço e nota na de nota. */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0 22px; }
+.game { min-width: 0; display: grid; grid-row: span 6; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); margin-bottom: 26px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+:where(.game > :not(.top)) { padding: 0 12px; min-width: 0; }
+.game p { margin: 0; font-size: 13px; color: var(--soft); }
+.fit .good, .info .good { color: var(--good); }
+.fit .warn, .info .warn { color: var(--warn); }
+.buy { display: grid; align-content: start; gap: 3px; padding-bottom: 6px; }
+.fit { display: flex; align-items: center; justify-content: space-between; min-height: 32px; font-size: 13px; }
+.fit-text { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.fit svg { width: 16px; height: 16px; }
+.fit .icon { width: 28px; height: 28px; margin-right: -5px; }
+.ask { padding: 3px 9px; font-size: 13px; color: var(--soft); background: none; }
+.ask:hover { color: var(--text); }
+.notes { display: grid; align-content: start; gap: 3px; padding-top: 4px; }
 .top { position: relative; }
-.cover { aspect-ratio: 460 / 215; width: 100%; object-fit: cover; display: grid; place-items: center; border-radius: var(--radius); background: var(--panel); text-align: center; font: 600 19px var(--title); }
+.cover { aspect-ratio: 460 / 215; width: 100%; object-fit: cover; display: grid; place-items: center; background: var(--raised); text-align: center; font: 600 19px var(--title); }
 .tag, .position { position: absolute; border-radius: 3px; font: 700 16px/1.2 var(--title); }
 .tag { left: 7px; bottom: 7px; padding: 4px 8px; color: #0b142e; }
 .tag.good { background: var(--good); }
@@ -97,17 +110,15 @@ button.stores::after { content: ""; position: absolute; inset: -9px; } /* área 
 .stores span { display: flex; align-items: center; gap: 5px; }
 .stores svg { width: 15px; height: 15px; }
 
-.info { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
+.info { display: flex; flex-direction: column; gap: 4px; }
 .info p { margin: 0; font-size: 13px; color: var(--soft); }
-.info .good { color: var(--good); }
-.info .warn { color: var(--warn); }
-.info p.answer { font-size: 14px; font-weight: 650; }
-.info p.answer.good { color: var(--good); }
-.info p.answer.warn { color: var(--warn); }
-.title { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.title h3 { font-size: 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.title a { color: inherit; text-decoration: none; }
-.title a:hover { text-decoration: underline; }
+.game p.answer, .info p.answer { font-size: 14px; font-weight: 650; line-height: 24px; }
+.game p.good, .info p.good { color: var(--good); }
+.game p.warn, .info p.warn { color: var(--warn); }
+.title { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 7px; padding-bottom: 5px; }
+.title h3 { font-size: 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game h3 a { color: inherit; text-decoration: none; }
+.game h3 a:hover { text-decoration: underline; }
 .choose { margin-right: -7px; }
 .choose[aria-pressed=true] { color: var(--accent); }
 .missing { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--warn); }
@@ -119,16 +130,18 @@ button.stores::after { content: ""; position: absolute; inset: -9px; } /* área 
 .missing li, #owners li { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--text); font-weight: 600; }
 .missing li span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .missing img, .letter, #owners img { width: 24px; height: 24px; flex: none; border-radius: 3px; display: grid; place-items: center; background: var(--raised); }
-.info p.remote { display: flex; align-items: center; gap: 6px; }
-.info p.remote.ok { color: var(--good); }
+.game p.remote { display: flex; align-items: center; gap: 6px; }
+.game p.remote.ok { color: var(--good); }
 .remote svg { width: 16px; height: 16px; }
-.facts { display: flex; justify-content: space-between; gap: 10px; }
-.score { display: flex; align-items: center; gap: 4px; flex: none; }
+.facts { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 9px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--soft); }
+.facts > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score { display: flex; align-items: center; gap: 4px; flex: none; margin-left: auto; color: var(--text); font-weight: 600; }
 .score svg { width: 14px; height: 14px; }
 
-#more { display: flex; margin: 28px auto 0; }
+#more { display: flex; margin: 4px auto 0; }
 #epic h2 { margin: 4px 0 12px; }
-#epic .grid { margin-bottom: 26px; }
+#epic .game { display: block; }
+#epic .info { padding: 10px 12px 12px; }
 .empty { grid-column: 1 / -1; color: var(--soft); margin: 24px 0; font-size: 16px; }
 
 /* ---------- o que flutua ---------- */
@@ -154,6 +167,9 @@ dialog hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 .stepper span { margin-right: auto; }
 .stepper button { width: 40px; padding: 0; font-size: 18px; }
 .stepper output { min-width: 28px; text-align: center; font-weight: 650; }
+.number { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+dialog .number input { width: 110px; flex: none; }
+dialog .ask, dialog .fit .icon { min-height: 0; background: none; }
 .menu { display: grid; gap: 8px; margin: 14px 0; }
 .error { color: var(--warn) !important; }
 .friends { display: grid; gap: 4px; max-height: 320px; overflow: auto; }

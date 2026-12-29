@@ -13,7 +13,7 @@ let order = memory.order ?? 'score';
 // Abas com ordem própria: "Em alta" abre no ranking da Steam e "Desejados", no que mais gente quer.
 const ownOrder = { hot: 'best', wish: 'best' };
 const sortNow = () => ownOrder[tab] ?? order;
-let state = { people: [], games: {}, hasKey: false };
+let state = { people: [], games: {}, hasKey: false, limits: {} };
 let free = null;
 let freeError = '';
 let hot = null;
@@ -33,7 +33,7 @@ function el(tag, props = {}, ...kids) {
   for (const [k, v] of Object.entries(props)) {
     if (k === 'class') node.className = v;
     else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
-    else if (k.startsWith('aria-')) node.setAttribute(k, v);
+    else if (/^(aria|data)-/.test(k)) node.setAttribute(k, v);
     else node[k] = v;
   }
   node.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false));
@@ -199,6 +199,7 @@ function matching(entries) {
   const sorted = entries.filter(({ game }) => game.name.toLowerCase().includes(text)
     && (!$('#coop').checked || isCoop(game))
     && (!$('#cross').checked || tab === 'remote' || tab === 'sofa' || tab === 'picks' || isCrossplay(game))
+    && (!$('#fitonly').checked || fitsAll(game) === true)
     && (!$('#padonly').checked || game.cats.some((c) => c === 28 || c === 18)))
     .map((e) => ({ ...e, have: group().length - missing(e.game).length }));
   return sorted.sort((a, b) => freeLast(a, b) || SORTS[sortNow()][1](a, b) || byRank(a, b));
@@ -237,6 +238,57 @@ function verdict(game) {
   };
 }
 
+// ---------- quantos cabem ----------
+
+/** Pelo Remote Play os amigos entram como se estivessem no mesmo PC, então vale o limite do sofá. */
+const limitKind = (game) => (place === 'sofa' || tab === 'remote' || !isOnline(game) ? 'sofa' : 'online');
+const limitOf = (game) => state.limits?.[game.id]?.[limitKind(game)] ?? null;
+/** true, false ou null quando ninguém escreveu o limite ainda. */
+const fitsAll = (game) => (limitOf(game) ? group().length <= limitOf(game) : null);
+
+function fitText(game) {
+  const max = limitOf(game);
+  if (!max) return '';
+  if (group().length < 2) return `Até ${max} jogadores`;
+  return fitsAll(game) ? `Cabe todo mundo, até ${max}` : `Só cabem ${max}, vocês são ${group().length}`;
+}
+
+function fitLine(game) {
+  const text = fitText(game);
+  const open = { 'data-limit': game.id, onclick: () => limitDialog(game) };
+  if (!text) return el('button', { ...open, class: 'ask', 'aria-label': `Quantos cabem em ${game.name}? Escrever` }, uiIcon('turma'), 'Quantos cabem?');
+  return [
+    el('span', { class: `fit-text ${group().length < 2 ? '' : fitsAll(game) ? 'good' : 'warn'}` }, uiIcon('turma'), el('span', {}, text)),
+    el('button', { ...open, class: 'icon', title: 'Corrigir', 'aria-label': `Corrigir quantos cabem em ${game.name}` }, uiIcon('editar'))];
+}
+
+function limitDialog(game) {
+  const now = state.limits?.[game.id] ?? {};
+  const field = (kind, label) => {
+    const input = el('input', { type: 'number', min: 2, max: 1000, step: 1, inputMode: 'numeric', value: now[kind] ?? '', placeholder: 'Não sei' });
+    return { kind, input, row: el('label', { class: 'number' }, el('span', {}, label), input) };
+  };
+  const fields = [
+    isOnline(game) && field('online', 'Online'),
+    (isLocal(game) || isRemote(game)) && field('sofa', 'No mesmo PC ou pelo Remote Play'),
+  ].filter(Boolean);
+  const wiki = /^\d+$/.test(game.id) && el('a', { href: `https://www.pcgamingwiki.com/api/appid.php?appid=${game.id}`, target: '_blank', rel: 'noopener' }, 'PCGamingWiki');
+  const page = el('a', { href: game.url, target: '_blank', rel: 'noopener' }, 'página do jogo');
+  openDialog(el('h2', {}, `Quantos cabem em ${game.name}?`),
+    el('p', {}, 'As lojas não informam. Confira na ', wiki && [wiki, ' ou na '], page, ' e escreva o máximo de pessoas na mesma partida. Fica salvo para as próximas vezes.'),
+    form('Salvar', fields.map((f) => f.row), async () => {
+      const body = { id: game.id, ...Object.fromEntries(Object.entries(now).filter(([k]) => k !== 'nome')) };
+      for (const { kind, input } of fields) body[kind] = input.value ? Number(input.value) : null;
+      try { state.limits = (await api('limit', body)).limits; }
+      catch (e) { throw e.message === 'Não encontrado.' ? new Error('Feche a janela preta do programa e abra o iniciar.bat de novo.') : e; }
+      $('#dialog').close();
+      render();
+      document.querySelector(`[data-limit="${game.id}"]`)?.focus({ preventScroll: true });
+    }),
+    el('div', { class: 'end' }, closeButton('Cancelar')));
+  fields[0]?.input.focus();
+}
+
 const face = (p, named = true) => el('li', { title: p.name },
   p.avatar ? el('img', { src: p.avatar, alt: named ? '' : p.name, loading: 'lazy' }) : el('span', { class: 'letter', 'aria-hidden': String(named) }, p.name[0].toUpperCase()),
   named && el('span', {}, p.name));
@@ -245,7 +297,7 @@ function missingBox(game) {
   const v = verdict(game);
   if (v.good) return el('p', { class: 'answer good' }, v.good);
   if (v.soon) return el('p', { class: 'answer warn' }, v.soon);
-  if (!v.buyers) return null;
+  if (!v.buyers) return group().length > 1 && el('p', { class: 'answer good' }, 'Ninguém precisa comprar');
   return [
     v.buyers.length > 0 && el('div', { class: 'missing' },
       el('span', {}, `${v.gone ? 'Saiu da loja, falta' : 'Falta'}${v.buyers.length > 1 ? 'm' : ''}`),
@@ -294,8 +346,8 @@ function remotePlay(game) {
     return { ok: true, text: `Remote Play: ${who}`, all: names(hosts) };
   }
   return { ok: false, text: missing(game).length < group().length
-    ? 'Tem Remote Play, mas ninguém marcado tem na Steam'
-    : 'Tem Remote Play: basta um de vocês ter na Steam' };
+    ? 'Remote Play: ninguém tem na Steam'
+    : 'Remote Play: basta um ter na Steam' };
 }
 
 function remoteLine(game) {
@@ -310,7 +362,7 @@ function summary(game) {
   return [ownersTag(game)?.[1], v.good, v.soon,
     v.buyers?.length && `${v.gone ? 'Saiu da loja, não tem' : 'Falta comprar'}: ${names(v.buyers)}${v.price ? ` (${v.price})` : ''}`,
     v.unsure?.length && `Confirmar: ${names(v.unsure)}`,
-    remotePlay(game)?.ok && remotePlay(game).text].filter(Boolean).join('. ');
+    fitText(game), remotePlay(game)?.ok && remotePlay(game).text].filter(Boolean).join('. ');
 }
 
 function pickButton(game) {
@@ -460,15 +512,17 @@ function gameCard(entry) {
       entry.position && el('span', { class: 'position' }, `${entry.position}º`),
       storeBadges(game),
       tag && el('span', { class: `tag ${tag[0]}` }, tag[1])),
-    el('div', { class: 'info' },
-      el('div', { class: 'title' }, el('h3', {}, el('a', { href: game.url, target: '_blank', rel: 'noopener' }, game.name)), pickButton(game)),
-      wanted ? wishBox(entry) : missingBox(game),
+    // Cada bloco é uma linha da grade, mesmo vazio: é isso que alinha um cartão com o vizinho.
+    el('div', { class: 'title' }, el('h3', { title: game.name }, el('a', { href: game.url, target: '_blank', rel: 'noopener' }, game.name)), pickButton(game)),
+    el('div', { class: 'buy' }, wanted ? wishBox(entry) : missingBox(game)),
+    el('div', { class: 'fit' }, fitLine(game)),
+    el('div', { class: 'notes' },
       remoteLine(game),
       pads && el('p', { class: pads[0] }, pads[1]),
       crossLine(entry),
-      el('p', { class: 'facts' }, el('span', {}, how.join(', ')),
-        game.score && el('span', { class: 'score', title: `${game.score}% das análises na Steam são positivas` }, uiIcon('gostei'), `${game.score}%`)),
-      entry.position && game.peak > 0 && el('p', {}, `Até ${compact.format(game.peak)} jogando ao mesmo tempo`)));
+      entry.position && game.peak > 0 && el('p', {}, `Até ${compact.format(game.peak)} jogando ao mesmo tempo`)),
+    el('div', { class: 'facts' }, el('span', { title: how.join(', ') }, how.join(', ')),
+        game.score && el('span', { class: 'score', title: `${game.score}% das análises na Steam são positivas` }, uiIcon('gostei'), `${game.score}%`)));
 }
 
 function renderEpic() {
@@ -535,8 +589,9 @@ function render() {
   const all = lists();
   document.querySelectorAll('[data-place]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.place === place));
   renderTabs(all);
-  $('#tab-note').textContent = TABS[tab][1]
-    + (group().length > 2 && !['free', 'hot', 'picks', 'wish'].includes(tab) ? ' Confira no jogo se cabe todo mundo.' : '');
+  $('#tab-note').textContent = TABS[tab][1];
+  $('#fit-filter').hidden = group().length < 2 || !Object.keys(state.limits ?? {}).length;
+  if ($('#fit-filter').hidden) $('#fitonly').checked = false;
   $('#sort').value = sortNow();
   $('#cross-filter').hidden = ['remote', 'sofa', 'picks'].includes(tab);
   $('#copy').hidden = tab !== 'picks' || !all.picks.length;
@@ -753,7 +808,9 @@ function removeDialog(p) {
 
 let lastPick = null;
 function pick() {
-  const list = filtered(lists()[tab]);
+  const all = filtered(lists()[tab]);
+  const fit = all.filter((e) => fitsAll(e.game) !== false); // não sorteia jogo onde a turma não cabe
+  const list = fit.length ? fit : all;
   if (!list.length) return;
   const options = list.length > 1 ? list.filter((e) => e.game.id !== lastPick) : list;
   const choice = options[Math.floor(Math.random() * options.length)];
@@ -765,7 +822,7 @@ function pick() {
 // ---------- eventos ----------
 
 document.querySelectorAll('[data-place]').forEach((b) => b.addEventListener('click', () => { place = b.dataset.place; shown = PAGE; remember(); render(); }));
-for (const id of ['#search', '#coop', '#cross', '#padonly']) $(id).addEventListener('input', () => { shown = PAGE; render(); });
+for (const id of ['#search', '#coop', '#cross', '#padonly', '#fitonly']) $(id).addEventListener('input', () => { shown = PAGE; render(); });
 $('#sort').append(...Object.entries(SORTS).map(([value, [text]]) => el('option', { value }, text)));
 $('#sort').addEventListener('change', (e) => { if (ownOrder[tab]) ownOrder[tab] = e.target.value; else order = e.target.value; shown = PAGE; remember(); render(); });
 $('#more').addEventListener('click', () => { shown += PAGE; render(); });
